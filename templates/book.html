@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} - Select Seats{% endblock %}
+
+{% block head %}
+<style>
+  .booking-layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .booking-layout { grid-template-columns: 1fr; }
+  }
+  .screen-bar {
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    height: 5px;
+    border-radius: 999px;
+    margin: 0.75rem auto 0.3rem;
+    width: 80%;
+  }
+  .screen-label {
+    text-align: center;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+    text-transform: uppercase;
+  }
+  .seat-grid {
+    display: grid;
+    gap: 0.6rem;
+    justify-content: center;
+  }
+  .seat-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .row-label {
+    width: 22px;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .seat-item input {
+    display: none;
+  }
+  .seat-box {
+    width: 48px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.12s ease;
+  }
+  .seat-box:hover {
+    border-color: var(--accent);
+  }
+  .seat-item input:checked + .seat-box {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  .seat-box.booked {
+    background: #334155;
+    color: #64748b;
+    border-color: #475569;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+  .legend {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 1.25rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1rem;">
+  <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">&larr; Back to Movies</a>
+</div>
+
+<div class="booking-layout">
+  <section class="card">
+    <h1 style="font-size: 1.4rem; margin-bottom: 0.25rem;">Select Your Seats</h1>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      Choose up to {{ max_seats }} available seats for <strong>{{ movie.title }}</strong>.
+    </p>
+
+    <div class="screen-bar"></div>
+    <div class="screen-label">Cinema Screen</div>
+
+    <form id="bookingForm" method="post" action="{{ url_for('book_movie', movie_id=movie.movie_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="seat-grid">
+        {% for row in seat_grid %}
+          <div class="seat-row">
+            <span class="row-label">{{ row.row }}</span>
+            {% for seat in row.seats %}
+              <label class="seat-item">
+                {% if seat.booked %}
+                  <span class="seat-box booked" title="Already booked">{{ seat.id }}</span>
+                {% else %}
+                  <input type="checkbox" name="seats" value="{{ seat.id }}" class="seat-checkbox">
+                  <span class="seat-box">{{ seat.id }}</span>
+                {% endif %}
+              </label>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#0f172a; border:1px solid #334155;"></i> Available</span>
+        <span><i class="dot" style="background:#f59e0b;"></i> Selected</span>
+        <span><i class="dot" style="background:#334155;"></i> Booked</span>
+      </div>
+    </form>
+  </section>
+
+  <aside class="card">
+    <h2 style="font-size: 1.18rem; margin-bottom: 0.75rem;">Show &amp; Booking Summary</h2>
+
+    <div class="summary-row"><span>Movie</span><strong>{{ movie.title }}</strong></div>
+    <div class="summary-row"><span>Genre</span><span>{{ movie.genre }}</span></div>
+    <div class="summary-row"><span>City</span><span>{{ movie.city }}</span></div>
+    <div class="summary-row"><span>Theater</span><span>{{ movie.theater }}</span></div>
+    <div class="summary-row"><span>Showtime</span><span>{{ movie.showtime }}</span></div>
+    <div class="summary-row"><span>Open Seats</span><span>{{ movie.available_seats }} / {{ movie.total_seats }}</span></div>
+    <div class="summary-row"><span>Price / Ticket</span><span>${{ "%.2f"|format(movie.price) }}</span></div>
+    <div class="summary-row"><span>Selected Seats</span><strong id="selectedList">None</strong></div>
+    <div class="summary-row" style="border-bottom: none; font-size: 1.05rem;">
+      <span>Total</span>
+      <strong id="totalPrice" style="color: var(--accent);">$0.00</strong>
+    </div>
+
+    {% if current_user_email %}
+      <button type="submit" form="bookingForm" id="confirmBtn" class="btn" style="width: 100%; margin-top: 0.9rem;">
+        Confirm Booking
+      </button>
+      <p style="color: var(--muted); font-size: 0.8rem; margin-top: 0.75rem;">
+        Confirmations are published to the configured Amazon SNS topic and delivered to confirmed lab subscribers.
+      </p>
+    {% else %}
+      <div class="alert alert-warning" style="margin-top: 0.9rem; margin-bottom: 0.75rem;">
+        Please log in to complete your booking.
+      </div>
+      <a href="{{ url_for('login', next=url_for('book_movie', movie_id=movie.movie_id)) }}" class="btn" style="width: 100%; text-align: center;">
+        Log In to Book
+      </a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const checkboxes = document.querySelectorAll(".seat-checkbox");
+    const selectedListEl = document.getElementById("selectedList");
+    const totalPriceEl = document.getElementById("totalPrice");
+    const ticketPrice = {{ movie.price }};
+    const maxSeats = {{ max_seats }};
+
+    function updateSummary(changedBox) {
+      const checked = Array.from(checkboxes).filter((cb) => cb.checked);
+      if (checked.length > maxSeats && changedBox) {
+        changedBox.checked = false;
+        alert("You can select up to " + maxSeats + " seats per booking.");
+      }
+      const finalChecked = Array.from(checkboxes).filter((cb) => cb.checked).map((cb) => cb.value);
+      selectedListEl.textContent = finalChecked.length ? finalChecked.join(", ") : "None";
+      totalPriceEl.textContent = "$" + (finalChecked.length * ticketPrice).toFixed(2);
+    }
+
+    checkboxes.forEach((cb) => {
+      cb.addEventListener("change", function () { updateSummary(cb); });
+    });
+  })();
+</script>
+{% endblock %}

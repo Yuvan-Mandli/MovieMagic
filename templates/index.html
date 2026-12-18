@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Movie Magic - Browse Shows{% endblock %}
+
+{% block head %}
+<style>
+  .hero {
+    margin-bottom: 1.4rem;
+  }
+  .hero h1 {
+    font-size: 1.75rem;
+    margin-bottom: 0.35rem;
+  }
+  .hero p {
+    color: var(--muted);
+    font-size: 0.96rem;
+  }
+  .filter-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.85rem;
+    align-items: end;
+    margin-bottom: 1.5rem;
+  }
+  .filter-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1rem;
+  }
+  .movie-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.9rem;
+  }
+  .movie-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .movie-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+  }
+  .movie-meta {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 0.45rem;
+    display: grid;
+    gap: 0.2rem;
+  }
+  .movie-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--border);
+  }
+  .price {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--accent);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Find Movies &amp; Book Seats Instantly</h1>
+  <p>Search live showtimes by city or genre, check real-time DynamoDB seat availability, and receive Amazon SNS confirmations.</p>
+</section>
+
+{% if aws_error %}
+  <div class="alert alert-danger">
+    <strong>AWS Connection Issue:</strong> {{ aws_error }}
+  </div>
+{% endif %}
+
+<section class="card" style="margin-bottom: 1.5rem;">
+  <form method="get" action="{{ url_for('index') }}" class="filter-form">
+    <div>
+      <label for="city">City / Location</label>
+      <select id="city" name="city">
+        <option value="">All Cities</option>
+        {% for city in cities %}
+          <option value="{{ city }}" {% if city.lower() == selected_city.lower() %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="genre">Genre</label>
+      <select id="genre" name="genre">
+        <option value="">All Genres</option>
+        {% for genre in genres %}
+          <option value="{{ genre }}" {% if genre.lower() == selected_genre.lower() %}selected{% endif %}>{{ genre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="q">Keyword (Title or Theater)</label>
+      <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="e.g. Skyline or AMC">
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn">Search</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</section>
+
+{% if movies %}
+  <section class="movie-grid">
+    {% for movie in movies %}
+      <article class="card movie-card">
+        <div>
+          <div class="movie-top">
+            <h2 class="movie-title">{{ movie.title }}</h2>
+            <span class="badge">{{ movie.genre }}</span>
+          </div>
+          <div class="movie-meta">
+            <span><strong>City:</strong> {{ movie.city }}</span>
+            <span><strong>Theater:</strong> {{ movie.theater }}</span>
+            <span><strong>Showtime:</strong> {{ movie.showtime }}</span>
+            <span>
+              <strong>Availability:</strong>
+              {% if movie.available_seats > 0 %}
+                <span class="badge badge-ok">{{ movie.available_seats }} / {{ movie.total_seats }} seats open</span>
+              {% else %}
+                <span class="badge badge-full">Sold Out</span>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div class="movie-footer">
+          <span class="price">${{ "%.2f"|format(movie.price) }}</span>
+          <a href="{{ url_for('book_movie', movie_id=movie.movie_id) }}" class="btn btn-sm">
+            View Seats &amp; Book
+          </a>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% elif not aws_error %}
+  <div class="card">
+    <p style="color: var(--muted);">No movies matched your search filters. Try resetting your filters to see all available shows.</p>
+  </div>
+{% endif %}
+{% endblock %}

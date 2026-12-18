@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My Bookings - Movie Magic{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+  <div>
+    <h1 style="font-size: 1.5rem;">My Bookings</h1>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      Ticket history stored in Amazon DynamoDB for <strong>{{ current_user_email }}</strong>.
+    </p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-sm">Book Another Movie</a>
+</div>
+
+{% if aws_error %}
+  <div class="alert alert-danger">
+    <strong>AWS Connection Issue:</strong> {{ aws_error }}
+  </div>
+{% endif %}
+
+<section class="card" style="overflow-x: auto;">
+  {% if bookings %}
+    <table>
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Movie</th>
+          <th>City &amp; Theater</th>
+          <th>Showtime</th>
+          <th>Seats</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Booked At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for booking in bookings %}
+          <tr>
+            <td><strong>{{ booking.booking_id }}</strong></td>
+            <td>{{ booking.movie_title }}</td>
+            <td>{{ booking.city }} &mdash; {{ booking.theater }}</td>
+            <td>{{ booking.showtime }}</td>
+            <td>{{ booking.seats }}</td>
+            <td style="color: var(--accent); font-weight: 600;">${{ "%.2f"|format(booking.total_amount) }}</td>
+            <td><span class="badge badge-ok">{{ booking.status }}</span></td>
+            <td style="color: var(--muted); font-size: 0.84rem;">{{ booking.created_at }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% elif not aws_error %}
+    <p style="color: var(--muted);">
+      You have no bookings yet. <a href="{{ url_for('index') }}" style="color: var(--accent);">Browse movies</a> to reserve your seats!
+    </p>
+  {% endif %}
+</section>
+{% endblock %}

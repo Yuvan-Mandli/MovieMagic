@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.ppk
+*.key
+instance/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Backups and logs
+*.backup
+*.log
+
+# Database files
+*.sqlite3
+*.db
